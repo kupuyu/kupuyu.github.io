@@ -6,7 +6,7 @@
 
 ### 1. 把仓库名改成用户主页仓库
 
-在 GitHub 打开当前仓库 `kupuyu/peng-yukang-portfolio`：
+在 GitHub 打开当前仓库 `kupuyu/kupuyu.github.io`。如果仓库还是旧名 `peng-yukang-portfolio`，按下面步骤改名：
 
 1. 进入 `Settings → General`。
 2. 在 `Repository name` 把名字改成 `kupuyu.github.io`，点 `Rename`。
@@ -79,7 +79,7 @@ https://peng-yukang-portfolio.vercel.app
 
 ## 方案二：Netlify 直接拖拽上传（最快，不需要 GitHub）
 
-项目已经构建好，`dist/` 就是可以部署的成品。
+先在本地执行 `pnpm build`，生成的 `dist/` 就是可以部署的成品。
 
 1. 打开 [app.netlify.com/drop](https://app.netlify.com/drop) 并登录。
 2. 把 `E:\deepseek文件\portfolio\dist` 文件夹直接拖进页面。
@@ -138,19 +138,19 @@ Vercel 的默认域名在中国大陆可能访问不稳定，甚至间歇性打�
 
 当前项目已准备好：
 
-- `dist/`：可直接部署的生产版本
-- `netlify.toml`：Netlify 构建配置
+- `.github/workflows/deploy.yml`：push 到 `main` 自动构建并发布 GitHub Pages
+- `public/.nojekyll`：避免 GitHub Pages 忽略静态资源
+- `netlify.toml`：可选的 Netlify 构建配置
 - `.nvmrc`：Node 22
 - `.gitignore`：不会把依赖、构建产物和临时 QA 文件提交上去
 
 ---
 
-## 上线后需要替换的占位内容
+## 上线后建议核对的内容
 
-正式发布前，记得修改：
+- `src/data/content.js`：学校、邮箱、微信、项目标题、职责与年份
+- `public/videos/hero-water.mp4`：首页背景视频；替换时同步更新 `public/images/generated/forest/hero-water-poster.jpg`
+- `public/images/portfolio/`：五个项目的封面与图集
+- `public/videos/portfolio/`：三个项目短片
 
-- `src/data/content.js`：学校、邮箱、微信、项目信息
-- `public/images/generated/v2/`：四张项目封面和首页静帧
-- `public/videos/hero-forest-v2.mp4`：首页视频
-
-当前图片和视频是概念素材，正式投递时最好换成自己的真实作品。
+当前首页视频来自本人提供的素材，五个项目的封面、图集与短片均为真实作品；正式投递前建议再次核对每个项目的职责与创作年份。
