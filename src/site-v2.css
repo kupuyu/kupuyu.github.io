@@ -134,6 +134,7 @@ ol {
 }
 
 .site {
+  --hero-p: 1;
   position: relative;
   overflow: clip;
   isolation: isolate;
@@ -1130,6 +1131,11 @@ h4 {
   padding: 0 0 clamp(96px, 11vw, 172px);
   background: var(--forest);
   isolation: isolate;
+  /* The forest hero feeds its smoothed progress into .site; the paper sheet
+     dissolves in over the last stretch instead of cutting over the video. */
+  opacity: clamp(0, calc((var(--hero-p, 1) - 0.55) * 3.2), 1);
+  pointer-events: var(--about-pointer, auto);
+  will-change: opacity;
 }
 
 .about__backdrop {
@@ -3551,6 +3557,11 @@ h4 {
   .hero__copy {
     transform: none !important;
   }
+
+  .about {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
 }
 
 @media print {
@@ -3587,6 +3598,10 @@ h4 {
     background: #fff !important;
     color: #000 !important;
     min-height: 0;
+  }
+
+  .about {
+    opacity: 1 !important;
   }
 
   .about__band,

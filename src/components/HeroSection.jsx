@@ -9,6 +9,7 @@ export default function HeroSection() {
     const section = sectionRef.current;
     if (!section) return;
 
+    const site = section.closest('.site');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let running = false;
@@ -16,7 +17,11 @@ export default function HeroSection() {
     let value = 0;
 
     const apply = (next) => {
-      section.style.setProperty('--p', next.toFixed(4));
+      const clamped = Math.min(1, Math.max(0, next));
+      section.style.setProperty('--p', clamped.toFixed(4));
+      site?.style.setProperty('--hero-p', clamped.toFixed(4));
+      // Until the sheet is visibly on screen it must not steal clicks from the hero.
+      site?.style.setProperty('--about-pointer', clamped > 0.68 ? 'auto' : 'none');
     };
 
     const measure = () => {
@@ -75,6 +80,8 @@ export default function HeroSection() {
       window.removeEventListener('scroll', start);
       window.removeEventListener('resize', syncMotion);
       reduceMotion.removeEventListener?.('change', syncMotion);
+      site?.style.removeProperty('--hero-p');
+      site?.style.removeProperty('--about-pointer');
     };
   }, []);
 
