@@ -1133,9 +1133,9 @@ h4 {
   isolation: isolate;
   /* The forest hero feeds its smoothed progress into .site; the paper sheet
      dissolves in over the last stretch instead of cutting over the video. */
-  opacity: clamp(0, calc((var(--hero-p, 1) - 0.55) * 3.2), 1);
-  pointer-events: var(--about-pointer, auto);
-  will-change: opacity;
+  opacity: 1;
+  pointer-events: auto;
+  will-change: auto;
 }
 
 .about__backdrop {
@@ -1145,7 +1145,7 @@ h4 {
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(9, 22, 11, 0.5), rgba(12, 28, 14, 0.62)),
-    url('/images/generated/v2/hero-forest.jpg') center 44% / cover no-repeat;
+    url('/images/generated/forest/about-forest.jpg') center 44% / cover no-repeat;
 }
 
 .about__backdrop::after {
@@ -1498,7 +1498,7 @@ h4 {
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(8, 19, 9, 0.55), rgba(8, 19, 9, 0.72)),
-    url('/images/generated/v2/hero-forest.jpg') center 54% / cover no-repeat;
+    url('/images/generated/forest/about-forest.jpg') center 54% / cover no-repeat;
 }
 
 .projects__backdrop::after {
@@ -2136,7 +2136,7 @@ h4 {
   background:
     linear-gradient(90deg, rgba(6, 16, 7, 0.44), rgba(6, 16, 7, 0.08) 53%, rgba(6, 16, 7, 0.34)),
     radial-gradient(ellipse at 22% 60%, rgba(91, 123, 62, 0.3), transparent 35%),
-    url('/images/generated/v2/hero-forest.jpg') center 62% / cover no-repeat,
+    url('/images/generated/forest/about-forest.jpg') center 62% / cover no-repeat,
     var(--forest-deep);
 }
 
@@ -3990,6 +3990,11 @@ h4 {
 
   .about__stats li:first-child {
     padding-left: 16px;
+  }
+
+  .contact {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 }
 

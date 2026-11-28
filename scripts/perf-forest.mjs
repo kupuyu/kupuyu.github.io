@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 9334;
-const profile = 'E:\\deepseek文件\\portfolio\\.edge-perf-profile';
-fs.rmSync(profile, { recursive: true, force: true });
-
+const profile = path.join(os.tmpdir(), 'edge-perf-' + Date.now());
 const edge = spawn(EDGE, [
   '--headless=new',
   `--remote-debugging-port=${PORT}`,
@@ -64,7 +64,7 @@ try {
     mobile: false,
   });
   await send('Page.navigate', { url: 'http://127.0.0.1:5173/' });
-  await sleep(2500);
+  await sleep(4200);
   const result = await send('Runtime.evaluate', {
     awaitPromise: true,
     returnByValue: true,
@@ -117,5 +117,5 @@ try {
   try { ws.close(); } catch {}
   edge.kill();
   await sleep(500);
-  fs.rmSync(profile, { recursive: true, force: true });
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
 }

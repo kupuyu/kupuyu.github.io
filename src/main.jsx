@@ -8,6 +8,7 @@ import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-500.css';
 import './site-v2.css';
 import './forest-hero.css';
+import './smoke-type.css';
 import './modal-cards.css';
 import App from './App.jsx';
 

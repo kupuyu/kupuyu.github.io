@@ -7,27 +7,52 @@ import { CanopyEdge, LeafCluster } from './PaperScene.jsx';
 import { MushroomPatch, TornEdge } from './PaperArt.jsx';
 import Reveal from './Reveal.jsx';
 
-const modalSpring = { type: 'spring', stiffness: 300, damping: 30 };
+const modalSpring = { type: 'spring', stiffness: 380, damping: 40, mass: 0.8 };
 const cardSpring = { type: 'spring', stiffness: 340, damping: 32 };
+const thumbFor = (src) => src.replace('/images/portfolio/', '/images/portfolio/thumbs/');
 
 function ProjectModal({ project, onClose }) {
   const closeRef = useRef(null);
   const lastFocus = useRef(null);
-  const [activeImage, setActiveImage] = useState(project?.image ?? '');
+  const [activeImage, setActiveImage] = useState(project?.modalImage ?? project?.image ?? '');
   const [showVideo, setShowVideo] = useState(false);
-  const gallery = project?.gallery?.length ? project.gallery : project ? [project.image] : [];
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const gallery = project
+    ? [...new Set([project.modalImage ?? project.image, ...(project.gallery ?? [])].filter(Boolean))]
+    : [];
+  useEffect(() => {
+    setActiveImage(project?.modalImage ?? project?.image ?? '');
+    setShowVideo(false);
+    setLightboxOpen(false);
+  }, [project]);
 
   useEffect(() => {
-    setActiveImage(project?.image ?? '');
+    if (!lightboxOpen) return undefined;
+    const handleLightboxKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setLightboxOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleLightboxKey, true);
+    return () => document.removeEventListener('keydown', handleLightboxKey, true);
+  }, [lightboxOpen]);
+
+  const zoomIndex = Math.max(0, gallery.indexOf(activeImage));
+  const stepImage = (direction) => {
+    if (gallery.length < 2) return;
+    const next = (zoomIndex + direction + gallery.length) % gallery.length;
+    setActiveImage(gallery[next]);
     setShowVideo(false);
-  }, [project]);
+  };
 
   useEffect(() => {
     if (!project) return undefined;
 
     lastFocus.current = document.activeElement;
     document.body.classList.add('modal-open');
-    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 60);
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
 
     const handleKey = (event) => {
       if (event.key === 'Escape') {
@@ -72,18 +97,26 @@ function ProjectModal({ project, onClose }) {
 
           <div className="modal-cards__center">
             <motion.div
-              layoutId={`project-card-${project.id}`}
               className={`modal-cards__panel${showVideo ? ' is-video' : ''}`}
               role="dialog"
               aria-modal="true"
               aria-labelledby="project-expand-title"
-              transition={modalSpring}
+              initial={{ opacity: 0, y: 14, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.99 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               onClick={(event) => event.stopPropagation()}
             >
               <motion.div
-                layoutId={`project-visual-${project.id}`}
                 className="modal-cards__visual"
-                transition={modalSpring}
+                style={
+                  showVideo && project.videoAspect
+                    ? { '--video-aspect': project.videoAspect }
+                    : undefined
+                }
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.08, duration: 0.28 }}
               >
                 {project.video && showVideo ? (
                   <video
@@ -93,15 +126,28 @@ function ProjectModal({ project, onClose }) {
                     muted
                     playsInline
                     preload="metadata"
-                    poster={project.image}
+                    poster={project.videoPoster ?? project.image}
                     src={project.video}
                   >
                     你的浏览器不支持视频播放。
                   </video>
                 ) : (
-                  <>
-                    <img className="modal-cards__visual-bg" src={activeImage} alt="" aria-hidden="true" />
-                    <img className="modal-cards__visual-img" src={activeImage} alt={project.alt} />
+                  <> 
+                    <button
+                      type="button"
+                      className="modal-cards__zoom"
+                      onClick={() => setLightboxOpen(true)}
+                      aria-label="放大查看当前项目图片"
+                    >
+                      <img
+                        className="modal-cards__visual-img"
+                        src={activeImage}
+                        alt={project.alt}
+                        decoding="async"
+                        fetchPriority="high"
+                      />
+                      <span className="modal-cards__zoom-hint">点击放大</span>
+                    </button>
                   </>
                 )}
                 <span className="modal-cards__visual-shade" aria-hidden="true" />
@@ -136,14 +182,9 @@ function ProjectModal({ project, onClose }) {
                   </button>
                 </div>
 
-                <motion.h3
-                  layoutId={`project-title-${project.id}`}
-                  id="project-expand-title"
-                  className="modal-cards__title"
-                  transition={modalSpring}
-                >
+                <h3 id="project-expand-title" className="modal-cards__title">
                   《{project.title}》
-                </motion.h3>
+                </h3>
                 <p className="modal-cards__en">{project.titleEn}</p>
                 <p className="modal-cards__desc">{project.description}</p>
 
@@ -180,7 +221,19 @@ function ProjectModal({ project, onClose }) {
                           }}
                           aria-label={`查看第 ${index + 1} 张项目图`}
                         >
-                          <img src={src} alt="" loading="lazy" />
+                          <img
+                        src={thumbFor(src)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        fetchPriority="low"
+                        onError={(event) => {
+                          const image = event.currentTarget;
+                          if (image.dataset.fallback) return;
+                          image.dataset.fallback = '1';
+                          image.src = src;
+                        }}
+                      />
                         </button>
                       ))}
                     </div>
@@ -208,6 +261,68 @@ function ProjectModal({ project, onClose }) {
               </div>
             </motion.div>
           </div>
+
+          {lightboxOpen ? (
+            <motion.div
+              className="modal-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label="项目图片放大预览"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setLightboxOpen(false)}
+            >
+              <button
+                type="button"
+                className="modal-lightbox__close"
+                onClick={() => setLightboxOpen(false)}
+                aria-label="关闭放大图片"
+              >
+                ×
+              </button>
+
+              {gallery.length > 1 ? (
+                <button
+                  type="button"
+                  className="modal-lightbox__nav modal-lightbox__nav--prev"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    stepImage(-1);
+                  }}
+                  aria-label="上一张"
+                >
+                  <ArrowLeft size={20} />
+                </button>
+              ) : null}
+
+              <img
+                className="modal-lightbox__image"
+                src={activeImage}
+                alt={project.alt}
+                onClick={(event) => event.stopPropagation()}
+              />
+
+              {gallery.length > 1 ? (
+                <button
+                  type="button"
+                  className="modal-lightbox__nav modal-lightbox__nav--next"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    stepImage(1);
+                  }}
+                  aria-label="下一张"
+                >
+                  <ArrowRight size={20} />
+                </button>
+              ) : null}
+
+              <p className="modal-lightbox__count">
+                {String(zoomIndex + 1).padStart(2, '0')} / {String(gallery.length).padStart(2, '0')}
+              </p>
+            </motion.div>
+          ) : null}
         </motion.div>
       ) : null}
     </AnimatePresence>,
@@ -219,36 +334,24 @@ function ProjectCard({ project, index, onOpen }) {
   return (
     <motion.button
       type="button"
-      layoutId={`project-card-${project.id}`}
       className="project-card"
       style={{ '--rotate': project.rotate, '--accent': project.accent, '--card-delay': `${index * 70}ms` }}
       onClick={() => onOpen(project)}
       aria-label={`查看项目《${project.title}》，${project.category}，${project.year}`}
-      transition={cardSpring}
     >
       <span className="project-card__paper">
         <span className="project-card__tape" aria-hidden="true" />
-        <motion.span
-          layoutId={`project-visual-${project.id}`}
-          className="project-card__image"
-          transition={modalSpring}
-        >
-          <img src={project.image} alt="" loading="eager" decoding="async" />
+        <span className="project-card__image">
+          <img src={project.cardImage ?? project.image.replace('/cover.jpg', '/card.jpg')} alt="" loading="lazy" decoding="async" fetchPriority="low" />
           <span className="project-card__shade" aria-hidden="true" />
           <span className="project-card__open" aria-hidden="true">
             <span>查看项目</span>
             <ArrowUpRight size={16} />
           </span>
           <span className="project-card__index" aria-hidden="true">{project.index}</span>
-        </motion.span>
+        </span>
         <span className="project-card__caption">
-          <motion.span
-            layoutId={`project-title-${project.id}`}
-            className="project-card__title"
-            transition={modalSpring}
-          >
-            《{project.title}》
-          </motion.span>
+          <span className="project-card__title">《{project.title}》</span>
           <span className="project-card__meta">
             <span>{project.category}</span>
             <span>{project.year}</span>
@@ -264,6 +367,25 @@ export default function ProjectsSection() {
   const [active, setActive] = useState(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+
+  useEffect(() => {
+    const load = () => {
+      projects.forEach((project) => {
+        const image = new Image();
+        image.decoding = 'async';
+        image.src = project.modalImage ?? project.image;
+        image.decode?.().catch(() => {});
+      });
+    };
+    const supportsIdle = typeof window.requestIdleCallback === 'function';
+    const timer = supportsIdle
+      ? window.requestIdleCallback(load, { timeout: 2200 })
+      : window.setTimeout(load, 1200);
+    return () => {
+      if (supportsIdle) window.cancelIdleCallback(timer);
+      else window.clearTimeout(timer);
+    };
+  }, []);
 
   const updateArrows = useCallback(() => {
     const rail = railRef.current;
